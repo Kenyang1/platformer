@@ -1,6 +1,7 @@
 (() => {
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
   const CANVAS_W = canvas.width;
   const CANVAS_H = canvas.height;
 
@@ -13,6 +14,61 @@
   const overlayText = document.getElementById('overlay-text');
   const overlayControls = document.getElementById('overlay-controls');
   const overlayBtn = document.getElementById('overlay-btn');
+  const missionTag = document.getElementById('mission-tag');
+
+  const ASSET_MANIFEST = Object.freeze({
+    background: 'assets/generated/moon-background-game.png',
+    platform: 'assets/generated/moon-platform-strip.png',
+    astronaut: 'assets/generated/sheets/astronaut-sheet.png',
+    crawler: 'assets/generated/sheets/moon-crawler-sheet.png',
+    oxygen: 'assets/generated/sheets/oxygen-cell-sheet.png',
+    spikes: 'assets/generated/crystal-spikes-sprite.png',
+    beacon: 'assets/generated/relay-beacon-sprite.png'
+  });
+  const SHEET_LAYOUTS = Object.freeze({
+    astronaut: { frameWidth: 56, frameHeight: 80 },
+    crawler: { frameWidth: 58, frameHeight: 32 },
+    oxygen: { frameWidth: 28, frameHeight: 28 }
+  });
+  const assets = {};
+
+  function loadImage(name, src) {
+    return new Promise((resolve) => {
+      const image = new Image();
+      image.onload = () => {
+        assets[name] = image;
+        resolve();
+      };
+      image.onerror = () => {
+        console.warn(`Could not load ${src}; using the procedural fallback.`);
+        resolve();
+      };
+      image.src = src;
+    });
+  }
+
+  function drawSheetFrame(image, layout, frameIndex, dx, dy, dw, dh) {
+    const columns = Math.max(1, Math.floor(image.naturalWidth / layout.frameWidth));
+    const frame = ((frameIndex % columns) + columns) % columns;
+    ctx.drawImage(
+      image,
+      frame * layout.frameWidth,
+      0,
+      layout.frameWidth,
+      layout.frameHeight,
+      dx,
+      dy,
+      dw,
+      dh
+    );
+  }
+
+  overlayBtn.disabled = true;
+  Promise.all(Object.entries(ASSET_MANIFEST).map(([name, src]) => loadImage(name, src)))
+    .then(() => {
+      overlayBtn.disabled = false;
+      overlayBtn.textContent = 'Begin Mission';
+    });
 
   const GRAVITY = 2000;
   const MAX_FALL = 1200;
@@ -50,7 +106,7 @@
     {
       width: 2600,
       spawn: { x: 40, y: GROUND_Y - PLAYER_H },
-      bg: '#5c94fc',
+      bg: '#081226',
       platforms: [
         { x: 0, y: GROUND_Y, w: 480, h: 40 },
         { x: 560, y: GROUND_Y, w: 520, h: 40 },
@@ -86,7 +142,7 @@
     {
       width: 3400,
       spawn: { x: 40, y: GROUND_Y - PLAYER_H },
-      bg: '#4f7fe0',
+      bg: '#11152f',
       platforms: [
         { x: 0, y: GROUND_Y, w: 450, h: 40 },
         { x: 540, y: GROUND_Y, w: 510, h: 40 },
@@ -133,7 +189,7 @@
     {
       width: 4000,
       spawn: { x: 40, y: GROUND_Y - PLAYER_H },
-      bg: '#3a5fc0',
+      bg: '#1b1031',
       platforms: [
         { x: 0, y: GROUND_Y, w: 400, h: 40 },
         { x: 500, y: GROUND_Y, w: 420, h: 40 },
@@ -272,6 +328,7 @@
     game.camX = 0;
     game.jumpBuffer = 0;
     game.coyote = 0;
+    missionTag.textContent = `LUNAR EXPEDITION // ${String(index + 1).padStart(2, '0')}`;
   }
 
   function respawnPlayer() {
@@ -286,10 +343,10 @@
 
   function loseLife() {
     game.lives--;
-    spawnParticles(game.player.x + game.player.w / 2, game.player.y + game.player.h / 2, '#ff4d5e', 18);
+    spawnParticles(game.player.x + game.player.w / 2, game.player.y + game.player.h / 2, '#ff4f9a', 18);
     if (game.lives <= 0) {
       game.state = 'dead';
-      showOverlay('Game Over', `Final Score: ${game.score}`, 'Try Again');
+      showOverlay('Mission Lost', `Final sample score: ${game.score}`, 'Retry Mission');
     } else {
       respawnPlayer();
     }
@@ -298,24 +355,25 @@
   function collectCoin(coin) {
     coin.collected = true;
     game.score += 10;
-    spawnParticles(coin.x, coin.y, '#ffd166', 10);
+    spawnParticles(coin.x, coin.y, '#63e6ff', 10);
   }
 
   function stompEnemy(enemy) {
     enemy.alive = false;
     game.score += 25;
     game.player.vy = STOMP_BOUNCE;
-    spawnParticles(enemy.x + enemy.w / 2, enemy.y + enemy.h / 2, '#8ac926', 14);
+    spawnParticles(enemy.x + enemy.w / 2, enemy.y + enemy.h / 2, '#d36bff', 14);
   }
 
   function completeLevel() {
     game.score += 100;
     if (game.levelIndex >= LEVELS_RAW.length - 1) {
       game.state = 'win';
-      showOverlay('You Win!', `You beat all levels! Final Score: ${game.score}`, 'Play Again');
+      missionTag.textContent = 'LUNAR EXPEDITION // COMPLETE';
+      showOverlay('Mission Complete', `All lunar sectors secured. Final sample score: ${game.score}`, 'Fly Again');
     } else {
       game.state = 'levelComplete';
-      showOverlay('Level Complete!', `Score: ${game.score}`, 'Next Level');
+      showOverlay('Sector Secured', `Sample score: ${game.score}`, 'Next Sector');
     }
   }
 
@@ -330,7 +388,7 @@
   function togglePause() {
     if (game.state === 'playing') {
       game.state = 'paused';
-      showOverlay('Paused', 'Take a breather.', 'Resume');
+      showOverlay('Comms Paused', 'Mission clock is holding.', 'Resume Mission');
     } else if (game.state === 'paused') {
       game.state = 'playing';
       overlay.classList.add('hidden');
@@ -507,10 +565,10 @@
   }
 
   function updateHUD() {
-    hudScore.textContent = `Score: ${game.score}`;
-    hudLives.textContent = 'Lives: ' + '❤'.repeat(Math.max(0, game.lives)) + '♡'.repeat(Math.max(0, 3 - game.lives));
-    hudLevel.textContent = `Level ${game.levelIndex + 1}`;
-    hudTime.textContent = `Time: ${Math.floor(game.time)}`;
+    hudScore.textContent = `Samples: ${game.score}`;
+    hudLives.textContent = `Suits: ${Math.max(0, game.lives)}/3`;
+    hudLevel.textContent = `Sector ${game.levelIndex + 1}`;
+    hudTime.textContent = `MET: ${Math.floor(game.time)}`;
   }
 
   let lastT = performance.now();
@@ -538,47 +596,80 @@
   }
 
   function drawBackground(bgColor) {
-    ctx.fillStyle = bgColor;
+    ctx.fillStyle = '#020611';
     ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
 
-    ctx.fillStyle = 'rgba(255,255,255,0.5)';
-    for (let i = 0; i < 6; i++) {
-      const baseX = i * 300 - (game.camX * 0.2) % 300;
-      drawCloud(baseX, 60 + (i % 3) * 30);
+    if (assets.background) {
+      ctx.drawImage(assets.background, 0, 0, CANVAS_W, CANVAS_H);
+    } else {
+      ctx.fillStyle = '#d8e7ff';
+      for (let i = 0; i < 48; i++) {
+        const x = (i * 197) % CANVAS_W;
+        const y = (i * 83) % 360;
+        ctx.fillRect(x, y, i % 7 === 0 ? 2 : 1, i % 7 === 0 ? 2 : 1);
+      }
     }
 
-    ctx.fillStyle = 'rgba(0,0,0,0.15)';
-    for (let i = 0; i < 8; i++) {
-      const baseX = i * 260 - (game.camX * 0.4) % 260;
-      ctx.beginPath();
-      ctx.arc(baseX, GROUND_Y + 40, 140, Math.PI, 0);
-      ctx.fill();
-    }
+    ctx.save();
+    ctx.globalAlpha = 0.14;
+    ctx.fillStyle = bgColor;
+    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+    ctx.restore();
+
+    const abyss = ctx.createLinearGradient(0, 365, 0, CANVAS_H);
+    abyss.addColorStop(0, 'rgba(2, 5, 14, 0)');
+    abyss.addColorStop(0.72, 'rgba(2, 5, 14, 0.58)');
+    abyss.addColorStop(1, 'rgba(2, 5, 14, 0.96)');
+    ctx.fillStyle = abyss;
+    ctx.fillRect(0, 365, CANVAS_W, CANVAS_H - 365);
   }
 
-  function drawCloud(x, y) {
-    ctx.beginPath();
-    ctx.arc(x, y, 18, 0, Math.PI * 2);
-    ctx.arc(x + 20, y - 8, 22, 0, Math.PI * 2);
-    ctx.arc(x + 42, y, 18, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  function drawPlatform(p, isGround) {
-    const x = p.x - game.camX;
+  function drawPlatform(p, isGround, isMover = false) {
+    const x = Math.round(p.x - game.camX);
     if (x + p.w < 0 || x > CANVAS_W) return;
-    ctx.fillStyle = isGround ? '#8b5a2b' : '#6b4226';
-    ctx.fillRect(x, p.y, p.w, p.h);
-    ctx.fillStyle = '#3ea44b';
-    ctx.fillRect(x, p.y, p.w, 8);
-    ctx.fillStyle = 'rgba(255,255,255,0.15)';
-    ctx.fillRect(x, p.y + 8, p.w, 3);
+    const y = Math.round(p.y);
+    const width = Math.ceil(p.w);
+
+    ctx.fillStyle = isMover ? '#102238' : '#151525';
+    ctx.fillRect(x, y, width, Math.max(p.h, isGround ? 40 : 24));
+
+    if (assets.platform) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(x, y, width, isGround ? 40 : 30);
+      ctx.clip();
+      if (isGround) {
+        const tileWidth = 168;
+        for (let tileX = x; tileX < x + width; tileX += tileWidth - 1) {
+          ctx.drawImage(assets.platform, tileX, y, tileWidth, 40);
+        }
+      } else {
+        ctx.drawImage(assets.platform, x, y, width, isMover ? 24 : 28);
+      }
+      ctx.restore();
+    } else {
+      ctx.fillStyle = '#c6c4c8';
+      ctx.fillRect(x, y, width, 7);
+      ctx.fillStyle = '#4b485d';
+      ctx.fillRect(x, y + 7, width, Math.max(13, p.h - 7));
+    }
+
+    if (isMover) {
+      ctx.fillStyle = 'rgba(83, 225, 255, 0.25)';
+      ctx.fillRect(x + 7, y + p.h, Math.max(0, width - 14), 3);
+      ctx.fillStyle = '#63e6ff';
+      ctx.fillRect(x + 14, y + p.h - 2, Math.max(0, width - 28), 2);
+    }
   }
 
   function drawSpike(s) {
-    const x = s.x - game.camX;
+    const x = Math.round(s.x - game.camX);
     if (x + s.w < 0 || x > CANVAS_W) return;
-    ctx.fillStyle = '#c9184a';
+    if (assets.spikes) {
+      ctx.drawImage(assets.spikes, x + Math.round(s.w / 2) - 19, Math.round(s.y + s.h) - 24, 38, 24);
+      return;
+    }
+    ctx.fillStyle = '#c534f4';
     const teeth = 3;
     const tw = s.w / teeth;
     for (let i = 0; i < teeth; i++) {
@@ -593,99 +684,125 @@
 
   function drawCoin(c, t) {
     if (c.collected) return;
-    const x = c.x - game.camX;
+    const x = Math.round(c.x - game.camX);
     if (x < -20 || x > CANVAS_W + 20) return;
     const bob = Math.sin(t * 3 + c.x) * 4;
-    const squish = Math.abs(Math.cos(t * 2.5 + c.x));
+    const pulse = 0.94 + Math.sin(t * 4 + c.x) * 0.06;
     ctx.save();
-    ctx.translate(x, c.y + bob);
-    ctx.scale(Math.max(0.25, squish), 1);
+    ctx.translate(x, Math.round(c.y + bob));
+    ctx.fillStyle = 'rgba(77, 225, 255, 0.16)';
     ctx.beginPath();
-    ctx.arc(0, 0, 9, 0, Math.PI * 2);
-    ctx.fillStyle = '#ffd166';
+    ctx.arc(0, 0, 17 + Math.sin(t * 3 + c.x) * 2, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = '#e0a72f';
-    ctx.lineWidth = 2;
-    ctx.stroke();
+    ctx.scale(pulse, pulse);
+    if (assets.oxygen) {
+      const frame = Math.floor(t * 9 + c.x * 0.02) % 4;
+      drawSheetFrame(assets.oxygen, SHEET_LAYOUTS.oxygen, frame, -14, -14, 28, 28);
+    } else {
+      ctx.fillStyle = '#63e6ff';
+      ctx.beginPath();
+      ctx.arc(0, 0, 9, 0, Math.PI * 2);
+      ctx.fill();
+    }
     ctx.restore();
   }
 
-  function drawEnemy(e) {
+  function drawEnemy(e, t) {
     if (!e.alive) return;
-    const x = e.x - game.camX;
+    const x = Math.round(e.x - game.camX);
     if (x + e.w < 0 || x > CANVAS_W) return;
-    ctx.fillStyle = '#8ac926';
+    const bob = Math.round(Math.sin(t * 7 + e.x * 0.03));
+    ctx.fillStyle = 'rgba(4, 2, 10, 0.45)';
     ctx.beginPath();
-    ctx.moveTo(x, e.y + e.h);
-    ctx.quadraticCurveTo(x, e.y, x + e.w / 2, e.y);
-    ctx.quadraticCurveTo(x + e.w, e.y, x + e.w, e.y + e.h);
-    ctx.closePath();
+    ctx.ellipse(x + e.w / 2, e.y + e.h + 1, 22, 4, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#1b3a1b';
-    const eyeOffset = e.dir > 0 ? 6 : -6;
-    ctx.beginPath();
-    ctx.arc(x + e.w / 2 + eyeOffset - 4, e.y + e.h - 18, 3, 0, Math.PI * 2);
-    ctx.arc(x + e.w / 2 + eyeOffset + 4, e.y + e.h - 18, 3, 0, Math.PI * 2);
-    ctx.fill();
+    if (assets.crawler) {
+      ctx.save();
+      ctx.translate(x + e.w / 2, Math.round(e.y + e.h) + bob);
+      if (e.dir < 0) ctx.scale(-1, 1);
+      const frame = Math.floor(t * 7 + e.x * 0.025) % 2;
+      drawSheetFrame(assets.crawler, SHEET_LAYOUTS.crawler, frame, -20, -30, 40, 30);
+      ctx.restore();
+    } else {
+      ctx.fillStyle = '#6d3a8e';
+      ctx.fillRect(x, e.y + 8, e.w, e.h - 8);
+      ctx.fillStyle = '#ff4fce';
+      ctx.fillRect(x + (e.dir > 0 ? 22 : 5), e.y + 17, 5, 5);
+    }
   }
 
   function drawGoal(g, t) {
-    const x = g.x - game.camX;
-    ctx.fillStyle = '#c9c9c9';
-    ctx.fillRect(x + g.w / 2 - 3, g.y, 6, g.h);
-    const wave = Math.sin(t * 4) * 6;
-    ctx.fillStyle = '#06d6a0';
+    const centerX = Math.round(g.x - game.camX + g.w / 2);
+    const bottomY = Math.round(g.y + g.h);
+    const glow = 0.16 + Math.sin(t * 4) * 0.05;
+    ctx.fillStyle = `rgba(73, 225, 255, ${glow})`;
     ctx.beginPath();
-    ctx.moveTo(x + g.w / 2 + 3, g.y + 4);
-    ctx.lineTo(x + g.w / 2 + 34 + wave, g.y + 14);
-    ctx.lineTo(x + g.w / 2 + 3, g.y + 26);
-    ctx.closePath();
+    ctx.ellipse(centerX, bottomY - 62, 31, 72, 0, 0, Math.PI * 2);
     ctx.fill();
+    if (assets.beacon) {
+      ctx.drawImage(assets.beacon, centerX - 25, bottomY - 140);
+    } else {
+      ctx.fillStyle = '#d7e1e8';
+      ctx.fillRect(centerX - 4, g.y, 8, g.h);
+      ctx.fillStyle = '#63e6ff';
+      ctx.fillRect(centerX - 10, g.y + 32, 20, 42);
+    }
   }
 
-  function drawPlayer() {
+  function drawPlayer(t) {
     const p = game.player;
-    const x = p.x - game.camX;
+    const x = Math.round(p.x - game.camX);
     if (p.invuln > 0 && Math.floor(p.invuln * 12) % 2 === 0) return;
 
-    const squash = p.squash > 0 ? 1 - p.squash * 0.6 : 1;
+    const moving = p.onGround && Math.abs(p.vx) > 20;
+    const bob = p.onGround
+      ? (moving ? Math.abs(Math.sin(t * 10)) * 2 : Math.sin(t * 2.4) * 0.6)
+      : 0;
+    const tilt = p.onGround ? 0 : Math.max(-0.09, Math.min(0.09, p.vx / MOVE_MAX_SPEED * 0.09));
     ctx.save();
-    ctx.translate(x + p.w / 2, p.y + p.h);
-    ctx.scale(1 / squash, squash);
-    ctx.translate(-p.w / 2, -p.h);
-
-    ctx.fillStyle = '#ef476f';
-    ctx.fillRect(0, 0, p.w, p.h);
-    ctx.fillStyle = '#ffe66d';
-    ctx.fillRect(0, 0, p.w, 14);
-
-    ctx.fillStyle = '#222';
-    const eyeX = p.facing > 0 ? p.w - 11 : 3;
-    ctx.fillRect(eyeX, 4, 6, 6);
-
+    ctx.translate(x + p.w / 2, Math.round(p.y + p.h + bob));
+    if (p.facing < 0) ctx.scale(-1, 1);
+    ctx.rotate(tilt * p.facing);
+    if (assets.astronaut) {
+      let frame = 0;
+      if (!p.onGround) frame = 3;
+      else if (moving) frame = 1 + Math.floor(t * 9) % 2;
+      drawSheetFrame(assets.astronaut, SHEET_LAYOUTS.astronaut, frame, -21, -60, 42, 60);
+    } else {
+      ctx.fillStyle = '#f4f6fa';
+      ctx.fillRect(-15, -44, p.w, p.h);
+      ctx.fillStyle = '#123a6f';
+      ctx.fillRect(-12, -41, 24, 14);
+      ctx.fillStyle = '#63e6ff';
+      ctx.fillRect(6, -38, 4, 4);
+    }
     ctx.restore();
   }
 
   function render(t) {
     if (!game.level) {
-      ctx.fillStyle = '#5c94fc';
-      ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+      drawBackground('#081226');
       return;
     }
     drawBackground(game.level.bg);
     for (const p of game.level.platforms) drawPlatform(p, p.y === GROUND_Y);
-    for (const m of game.level.movers) drawPlatform(m, false);
+    for (const m of game.level.movers) drawPlatform(m, false, true);
     for (const s of game.level.spikes) drawSpike(s);
     for (const c of game.level.coins) drawCoin(c, t);
-    for (const e of game.level.enemies) drawEnemy(e);
+    for (const e of game.level.enemies) drawEnemy(e, t);
     drawGoal(game.level.goal, t);
-    drawPlayer();
+    drawPlayer(t);
 
     for (const pt of game.particles) {
       const alpha = 1 - pt.life / pt.maxLife;
       ctx.fillStyle = pt.color;
       ctx.globalAlpha = alpha;
-      ctx.fillRect(pt.x - game.camX - pt.size / 2, pt.y - pt.size / 2, pt.size, pt.size);
+      ctx.fillRect(
+        Math.round(pt.x - game.camX - pt.size / 2),
+        Math.round(pt.y - pt.size / 2),
+        Math.ceil(pt.size),
+        Math.ceil(pt.size)
+      );
     }
     ctx.globalAlpha = 1;
   }

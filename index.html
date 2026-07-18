@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Pixel Runner</title>
+<title>Moonbound — Lunar Platformer</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -11,22 +11,23 @@
     <canvas id="game" width="960" height="540"></canvas>
 
     <div id="hud">
-      <div class="hud-item" id="hud-score">Score: 0</div>
-      <div class="hud-item" id="hud-lives">Lives: ❤❤❤</div>
-      <div class="hud-item" id="hud-level">Level 1</div>
-      <div class="hud-item" id="hud-time">Time: 0</div>
+      <div class="hud-item" id="hud-score">Samples: 0</div>
+      <div class="hud-item" id="hud-lives">Suits: 3/3</div>
+      <div class="hud-item" id="hud-level">Sector 1</div>
+      <div class="hud-item" id="hud-time">MET: 0</div>
     </div>
 
     <div id="overlay">
       <div id="overlay-panel">
-        <h1 id="overlay-title">Pixel Runner</h1>
-        <p id="overlay-text">Jump across platforms, dodge enemies and spikes, grab coins, and reach the flag!</p>
+        <div id="mission-tag">LUNAR EXPEDITION // 01</div>
+        <h1 id="overlay-title">Moonbound</h1>
+        <p id="overlay-text">Guide the astronaut across the lunar sectors. Recover oxygen cells, clear the moon crawlers, avoid crystal fields, and reach the relay beacon.</p>
         <div id="overlay-controls">
-          <div><span class="key">&larr;</span><span class="key">&rarr;</span> or <span class="key">A</span><span class="key">D</span> — Move</div>
-          <div><span class="key">Space</span> / <span class="key">&uarr;</span> / <span class="key">W</span> — Jump</div>
-          <div><span class="key">P</span> — Pause</div>
+          <div><span class="key">&larr;</span><span class="key">&rarr;</span> or <span class="key">A</span><span class="key">D</span> &mdash; Traverse</div>
+          <div><span class="key">Space</span> / <span class="key">&uarr;</span> / <span class="key">W</span> &mdash; Moon jump</div>
+          <div><span class="key">P</span> &mdash; Pause comms</div>
         </div>
-        <button id="overlay-btn">Start Game</button>
+        <button id="overlay-btn" disabled>Loading Mission…</button>
       </div>
     </div>
 
