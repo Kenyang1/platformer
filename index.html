@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pixel Runner</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="game-wrap">
+    <canvas id="game" width="960" height="540"></canvas>
+
+    <div id="hud">
+      <div class="hud-item" id="hud-score">Score: 0</div>
+      <div class="hud-item" id="hud-lives">Lives: ❤❤❤</div>
+      <div class="hud-item" id="hud-level">Level 1</div>
+      <div class="hud-item" id="hud-time">Time: 0</div>
+    </div>
+
+    <div id="overlay">
+      <div id="overlay-panel">
+        <h1 id="overlay-title">Pixel Runner</h1>
+        <p id="overlay-text">Jump across platforms, dodge enemies and spikes, grab coins, and reach the flag!</p>
+        <div id="overlay-controls">
+          <div><span class="key">&larr;</span><span class="key">&rarr;</span> or <span class="key">A</span><span class="key">D</span> — Move</div>
+          <div><span class="key">Space</span> / <span class="key">&uarr;</span> / <span class="key">W</span> — Jump</div>
+          <div><span class="key">P</span> — Pause</div>
+        </div>
+        <button id="overlay-btn">Start Game</button>
+      </div>
+    </div>
+
+    <div id="touch-controls">
+      <div class="touch-side">
+        <button id="btn-left" class="touch-btn">&larr;</button>
+        <button id="btn-right" class="touch-btn">&rarr;</button>
+      </div>
+      <div class="touch-side">
+        <button id="btn-jump" class="touch-btn wide">JUMP</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
